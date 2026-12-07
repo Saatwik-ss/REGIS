@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=REGIS (Sway)
+Type=Application
+Exec=sh /opt/regis/desktop/start sway
+TryExec=sway
+DesktopNames=REGIS;sway;

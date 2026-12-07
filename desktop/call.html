@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REGIS Call</title>
+<style>
+  * { box-sizing:border-box }
+  body { color-scheme:dark; margin:0; background:#111921; color:#f5fafc; font:16px/1.55 Inter,sans-serif }
+  main { width:min(92%, 65rem); margin:1.5rem auto }
+  header,.controls { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap }
+  header { justify-content:space-between; border-bottom:1px solid #314352; padding-bottom:1rem }
+  h1,h2 { margin:0; font-size:1.35rem }
+  h1 span,#status { color:#93e3cd }
+  p { color:#b4c4cf }
+  #start { max-width:35rem; margin:clamp(2rem,10vh,7rem) auto }
+  #start h2 { font-size:clamp(1.75rem,4vw,2.3rem); letter-spacing:-.03em }
+  #joinForm { border-top:1px solid #314352; padding-top:1.2rem; margin-top:1.4rem }
+  button { font:inherit; font-weight:600; color:inherit; background:#273846; border:0;
+           padding:.65rem 1.1rem; border-radius:.7rem; cursor:pointer }
+  button.primary { color:#111921; background:#93e3cd }
+  button:hover { filter:brightness(1.15) }
+  button:disabled { cursor:default; opacity:.55 }
+  :focus-visible { outline:3px solid #c3f6e8; outline-offset:3px }
+  textarea { display:block; resize:vertical; font:14px/1.4 monospace; width:100%; border-radius:.6rem;
+             background:#1c2934; color:#f5fafc; border:1px solid #456074; padding:.65rem; margin:.45rem 0 .7rem }
+  #session { display:flex; align-items:flex-start; gap:1.2rem; margin-top:1.5rem }
+  #media { flex:1; min-width:0 }
+  #stage { position:relative; background:#070c12; aspect-ratio:16/9; max-height:65vh;
+           overflow:hidden; border-radius:1rem }
+  video { position:absolute; inset:0; width:100%; height:100%; background:#070c12 }
+  #local { transform:scaleX(-1) }
+  .connected #local { inset:auto .8rem .8rem auto; width:23%; height:26%; object-fit:cover;
+                      border-radius:.6rem; box-shadow:0 0 0 1px #456074 }
+  #exchange { flex-basis:21rem }
+  #answerForm { margin-top:1.4rem }
+  .controls { justify-content:center; margin-top:1rem }
+  #end,button[aria-pressed=true] { background:#603238; color:#ffe5db }
+  #error { color:#ffb5a5 }
+  [hidden] { display:none !important }
+  @media(max-width:760px) {
+    #session { display:block }
+    #exchange { margin-top:1.5rem }
+  }
+</style>
+<main>
+  <header>
+    <h1><span>REGIS</span> Call</h1>
+    <div id="status" role="status">Local network</div>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <section id="start">
+    <h2>Start a video call</h2>
+    <p>Both people need a reachable local connection and microphones. Exchange codes privately with someone you trust. Codes contain network addresses.</p>
+    <label><input type="checkbox" id="screen"> Share my screen instead of my camera</label>
+    <button id="create" class="primary">Create invite</button>
+    <form id="joinForm">
+      <label for="invite">Have an invite?</label>
+      <textarea id="invite" rows="2" maxlength="65536" spellcheck="false" placeholder="Paste the invite code" required></textarea>
+      <button>Join call</button>
+    </form>
+  </section>
+  <section id="session" hidden>
+    <div id="media">
+      <div id="stage">
+        <video id="remote" autoplay playsinline aria-label="Other participant"></video>
+        <video id="local" autoplay playsinline muted aria-label="Your camera"></video>
+      </div>
+      <div class="controls">
+        <button id="mic" disabled>Mute mic</button>
+        <button id="camera" disabled>Turn camera off</button>
+        <button id="end">End call</button>
+      </div>
+    </div>
+    <div id="exchange" hidden>
+      <label id="prompt" for="code"></label>
+      <textarea id="code" rows="3" readonly></textarea>
+      <button id="copy">Copy code</button>
+      <form id="answerForm">
+        <label for="answer">Their answer code</label>
+        <textarea id="answer" rows="3" maxlength="65536" spellcheck="false" required></textarea>
+        <button class="primary">Connect</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let current = null;
+
+function status(text) {
+  if (el("status").textContent !== text) el("status").textContent = text;
+}
+
+function alertUser(message) {
+  el("error").textContent = message;
+  el("error").hidden = !message;
+}
+
+async function report(data) {
+  try {
+    const result = await fetch(location.href, {method:"POST", body:JSON.stringify(data), keepalive:true});
+    if (!result.ok) throw new Error();
+  } catch {
+    alertUser("REGIS can’t verify this call for temporary adjustments. Reopen REGIS Call to reconnect.");
+  }
+}
+setInterval(() => report({keepalive:true}), 10000);
+
+function endCall(reason) {
+  const call = current;
+  if (!call) return;
+  current = null;
+  clearTimeout(call.timer);
+  call.peer.close();
+  call.stream?.getTracks().forEach(track => track.stop());
+  el("remote").srcObject = el("local").srcObject = null;
+  el("remote").controls = false;
+  el("stage").classList.remove("connected");
+  el("session").hidden = el("exchange").hidden = true;
+  el("start").hidden = false;
+  el("code").value = el("answer").value = el("invite").value = "";
+  el("mic").disabled = el("camera").disabled = true;
+  el("copy").textContent = "Copy code";
+  status(reason);
+  document.title = "REGIS Call";
+  report({ended:true});
+  el("create").focus();
+}
+
+function parseDescription(id, type) {
+  const message = "Paste the complete " + (type === "offer" ? "invite" : "answer") + " code.";
+  let data;
+  try { data = JSON.parse(el(id).value); } catch { throw new Error(message); }
+  if (data?.type !== type || typeof data.sdp !== "string" || !data.sdp.startsWith("v=0")) {
+    throw new Error(message);
+  }
+  return {type, sdp:data.sdp};
+}
+
+function trackButton(id, track, enabled, disabled) {
+  const button = el(id);
+  button.disabled = false;
+  button.textContent = enabled;
+  button.setAttribute("aria-pressed", "false");
+  button.onclick = () => {
+    track.enabled = !track.enabled;
+    button.textContent = track.enabled ? enabled : disabled;
+    button.setAttribute("aria-pressed", !track.enabled);
+  };
+}
+
+async function startCall(joining) {
+  if (current) return;
+  alertUser("");
+  let offer;
+  try {
+    if (joining) offer = parseDescription("invite", "offer");
+  } catch (error) { alertUser(error.message); return; }
+  const peer = new RTCPeerConnection({iceServers:[]});
+  const call = current = {peer, samples:0};
+  el("session").hidden = false;
+  el("start").hidden = true;
+  status("Waiting for media permission");
+  peer.onconnectionstatechange = () => {
+    if (current !== call) return;
+    if (peer.connectionState === "failed") {
+      endCall("Connection failed");
+      alertUser("Check that both computers can reach each other on the local network. Try a new invite.");
+    } else if (peer.connectionState === "disconnected") {
+      status("Connection interrupted");
+    } else if (peer.connectionState === "connected") {
+      status("Checking audio and video");
+      el("exchange").hidden = true;
+      el("stage").classList.add("connected");
+      el("mic").focus();
+    }
+  };
+  peer.ontrack = event => {
+    if (current !== call) return;
+    const remote = el("remote");
+    remote.srcObject = event.streams[0];
+    remote.play().catch(() => { remote.controls = true; });
+  };
+  try {
+    const sharing = el("screen").checked;
+    el("screen").checked = false;
+    const devices = navigator.mediaDevices;
+    const stream = sharing
+      ? await devices.getDisplayMedia({video:true, audio:false})
+      : await devices.getUserMedia({video:true, audio:true});
+    if (current !== call) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    call.stream = stream;
+    if (sharing) {
+      const mic = await devices.getUserMedia({audio:true});
+      if (current !== call) {
+        mic.getTracks().forEach(track => track.stop());
+        return;
+      }
+      mic.getAudioTracks().forEach(track => stream.addTrack(track));
+      if (stream.getVideoTracks()[0].readyState !== "live") throw new Error("Screen sharing ended.");
+    }
+    el("local").setAttribute("aria-label", sharing ? "Shared screen" : "Your camera");
+    el("local").srcObject = stream;
+    trackButton("mic", stream.getAudioTracks()[0], "Mute mic", "Unmute mic");
+    trackButton("camera", stream.getVideoTracks()[0],
+                sharing ? "Hide screen" : "Turn camera off", sharing ? "Show screen" : "Turn camera on");
+    stream.getTracks().forEach(track => {
+      peer.addTrack(track, stream);
+      track.onended = () => { if (current === call) endCall("Media device disconnected"); };
+    });
+    status("Preparing connection");
+    if (joining) {
+      peer.ondatachannel = event => monitor(call, event.channel);
+      await peer.setRemoteDescription(offer);
+    } else {
+      monitor(call, peer.createDataChannel("media"));
+    }
+    await peer.setLocalDescription(joining ? await peer.createAnswer() : await peer.createOffer());
+    const deadline = performance.now() + 15000;
+    while (peer.iceGatheringState !== "complete") {
+      if (current !== call) return;
+      if (performance.now() > deadline) throw new Error("Check your network connection and try again.");
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    if (current !== call) return;
+    el("code").value = JSON.stringify(peer.localDescription);
+    el("prompt").textContent = joining ? "Send your answer to the caller" : "Send this invite to the other person";
+    el("answerForm").hidden = joining;
+    el("exchange").hidden = false;
+    el("copy").focus();
+    status(joining ? "Waiting for the caller to connect" : "Waiting for an answer");
+  } catch (error) {
+    if (current !== call) return;
+    endCall("Call setup stopped");
+    alertUser(error.name === "NotAllowedError" ? "Allow camera and microphone access in the browser and try again." :
+              error.name === "NotFoundError" ? "Connect a webcam and microphone, then try again." : error.message);
+  }
+}
+
+// Both peers report inbound media. Outbound packet counts alone cannot prove reception.
+function monitor(call, channel) {
+  if (channel.label !== "media" || call.channel) { channel.close(); return; }
+  call.channel = channel;
+  let received;
+  let lastLocal = {audio:0, video:0};
+  let lastRemote = {audio:0, video:0};
+  let verified = performance.now();
+  const advances = (a, b) => a.audio > b.audio && a.video > b.video;
+  const sum = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? a + b : null;
+  channel.onmessage = event => {
+    if (typeof event.data !== "string" || event.data.length > 512) return;
+    let data;
+    try { data = JSON.parse(event.data); } catch { return; }
+    if (Number.isSafeInteger(data?.audio) && Number.isSafeInteger(data.video)) received = data;
+  };
+  channel.onclose = () => { if (current === call) endCall("Other participant left"); };
+  async function sample() {
+    const rows = Array.from((await call.peer.getStats()).values()).filter(row => row.type === "inbound-rtp");
+    if (current !== call || channel.readyState !== "open") return;
+    const audio = rows.find(row => row.kind === "audio");
+    const video = rows.find(row => row.kind === "video");
+    const local = {audio:audio?.packetsReceived || 0, video:video?.framesDecoded || 0,
+                   concealed:audio?.concealedSamples, freezeSeconds:video?.totalFreezesDuration};
+    if (call.peer.connectionState === "connected") {
+      channel.send(JSON.stringify(local));
+      if (received && advances(local, lastLocal) && advances(received, lastRemote)) {
+        verified = performance.now();
+        status("Connected");
+        document.title = "REGIS Call · Media verified " + (++call.samples);
+        report({audio:local.audio + received.audio, video:local.video + received.video,
+                concealed:sum(local.concealed, received.concealed),
+                freezeSeconds:sum(local.freezeSeconds, received.freezeSeconds)});
+        lastLocal = local;
+        lastRemote = received;
+      } else if (performance.now() - verified > 3500) {
+        status("Waiting for two-way audio and video");
+      }
+    }
+    call.timer = setTimeout(sample, 750);
+  }
+  if (channel.readyState === "open") sample();
+  else channel.onopen = sample;
+}
+
+el("create").onclick = () => startCall(false);
+el("joinForm").onsubmit = event => { event.preventDefault(); startCall(true); };
+el("answerForm").onsubmit = async event => {
+  event.preventDefault();
+  alertUser("");
+  const call = current;
+  try {
+    await call.peer.setRemoteDescription(parseDescription("answer", "answer"));
+    if (call === current) { status("Connecting"); el("exchange").hidden = true; }
+  } catch (error) { if (call === current) alertUser(error.message); }
+};
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("code").value);
+    el("copy").textContent = "Copied";
+  } catch {
+    el("code").select();
+    status("Press Ctrl+C to copy the code");
+  }
+};
+el("end").onclick = () => endCall("Call ended");
+window.addEventListener("pagehide", () => endCall("Call ended"));
+</script>
+</html>

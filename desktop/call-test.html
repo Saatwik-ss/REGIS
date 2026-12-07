@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>REGIS call test</title>
+<style>
+body {background:#111921; color:#f5fafc; font:1rem Inter,sans-serif; margin:2rem}
+video {width:45%; margin-right:1rem; border-radius:1rem}
+</style>
+<h1>Local call test</h1>
+<p>Two browser peers exchange generated audio and video.</p>
+<script>
+async function run() {
+  document.title = "Starting media";
+  const audio = new AudioContext();
+  await audio.resume();
+  const peers = [new RTCPeerConnection(), new RTCPeerConnection()];
+  peers.forEach((peer, index) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+    setInterval(() => {
+      ctx.fillStyle = index ? '#265d61' : '#305476';
+      ctx.fillRect(0, 0, 320, 180);
+      ctx.fillStyle = '#f5fafc';
+      ctx.font = '24px Inter';
+      ctx.fillText('Peer ' + (index + 1), 120, 80);
+      ctx.fillRect((performance.now() / 10) % 320, 120, 8, 8);
+    }, 66);
+    const stream = canvas.captureStream(15);
+    const tone = audio.createOscillator();
+    const output = audio.createMediaStreamDestination();
+    tone.connect(output);
+    tone.start();
+    stream.addTrack(output.stream.getAudioTracks()[0]);
+    stream.getTracks().forEach(track => peer.addTrack(track, stream));
+    const video = document.createElement('video');
+    video.autoplay = true;
+    video.muted = true;
+    document.body.append(video);
+    peer.ontrack = event => { video.srcObject = event.streams[0]; };
+  });
+  // Forward candidates as they arrive; unrelated interfaces can take a long
+  // time to finish gathering even when the local pair is already reachable.
+  const candidates = [[], []];
+  const addresses = [];
+  peers.forEach((peer, i) => {
+    peer.onicecandidate = event => {
+      if (!event.candidate) return;
+      addresses.push(i + ':' + event.candidate.candidate.split(' ')[4]);
+      const other = peers[1-i];
+      if (other.remoteDescription) other.addIceCandidate(event.candidate);
+      else candidates[i].push(event.candidate);
+    };
+  });
+  for (const [index, peer] of peers.entries()) {
+    document.title = "Connecting peer " + index;
+    await peer.setLocalDescription(index ? await peer.createAnswer() : await peer.createOffer());
+    await peers[1-index].setRemoteDescription(peer.localDescription);
+    for (const candidate of candidates[index]) await peers[1-index].addIceCandidate(candidate);
+  }
+  let previous = [0, 0, 0, 0];
+  let samples = 0;
+  while (true) {
+    const current = [];
+    const stats = {audio:0, video:0, concealed:0, freezeSeconds:0};
+    for (const peer of peers) {
+      const rows = Array.from((await peer.getStats()).values())
+        .filter(row => row.type === 'inbound-rtp');
+      current.push(rows.find(r => r.kind === 'audio')?.packetsReceived || 0);
+      current.push(rows.find(r => r.kind === 'video')?.framesDecoded || 0);
+      for (const row of rows) {
+        if (row.kind === 'audio') {
+          stats.audio += row.packetsReceived;
+          stats.concealed = Number.isFinite(row.concealedSamples) && stats.concealed !== null
+            ? stats.concealed + row.concealedSamples : null;
+        } else if (row.kind === 'video') {
+          stats.video += row.framesDecoded;
+          stats.freezeSeconds = Number.isFinite(row.totalFreezesDuration) && stats.freezeSeconds !== null
+            ? stats.freezeSeconds + row.totalFreezesDuration : null;
+        }
+      }
+    }
+    if (current.every((value, i) => value > previous[i])) {
+      document.title = 'Media verified ' + (++samples);
+      previous = current;
+      if (location.protocol === 'http:') {
+        await fetch(location.href, {method:'POST', body:JSON.stringify(stats)});
+      }
+    } else if (!samples) {
+      document.title = peers[0].connectionState + ' ' + current.join('/') + ' ICE ' + addresses.join(',');
+    }
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+}
+run().catch(error => { document.title = error.message; });
+</script>
+</html>

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+    set -- --systemd
+else
+    set --
+fi
+dbus-update-activation-environment "$@" WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_DATA_DIRS XDG_CONFIG_DIRS
+if command -v xdg-user-dirs-update >/dev/null; then
+    xdg-user-dirs-update || echo "Could not update user directories" >&2
+fi
+if [ -n "${DISPLAY:-}" ] && command -v lxpolkit >/dev/null; then
+    lxpolkit &
+fi
+mako --config "$REGIS_ROOT/desktop/notifications.conf" &
+exec /usr/bin/python3 "$REGIS_ROOT/desktop/shell.py"

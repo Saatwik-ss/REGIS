@@ -1,0 +1,110 @@
+window {
+    color: #f5fafc;
+    background: #111921;
+    font-family: Inter, sans-serif;
+    font-size: 11pt;
+}
+#backdrop {
+    background-image:
+        radial-gradient(ellipse 80% 150% at 19% -54%, #477290 20%, #131f38 77%, transparent 77.2%),
+        radial-gradient(ellipse 85% 164% at 40% -62%, #b3ffe8 55%, #369799 78%, #193558 88%, transparent 88.2%),
+        linear-gradient(130deg, #1b304b, #152238 50%, #316892);
+}
+#panel {
+    box-shadow: inset 0 -1px #314352;
+}
+button {
+    color: #f5fafc;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    box-shadow: none;
+    text-shadow: none;
+    padding: 6px 10px;
+}
+#brand {
+    font-weight: 800;
+    color: #93e3cd;
+}
+#review {
+    border-color: #45645e;
+    color: #93e3cd;
+    font-weight: 600;
+}
+#assistant {
+    background: #93e3cd;
+    color: #111921;
+    font-weight: 600;
+}
+#assistant:hover {
+    background: #c3f6e8;
+}
+#active {
+    background: #253943;
+    box-shadow: inset 0 -2px #93e3cd;
+}
+button:hover, #active:hover {
+    background: #314352;
+}
+button:active, button:focus {
+    border-color: #93e3cd;
+}
+#clock {
+    padding: 0 10px;
+    font-weight: 500;
+}
+#panel separator {
+    background-color: #314352;
+    margin: 6px;
+}
+#launcher list {
+    background-color: transparent;
+    color: #f5fafc;
+}
+#launcher row {
+    border-radius: 12px;
+}
+#launcher row:hover {
+    background: #1c2934;
+}
+#launcher row:selected {
+    background: #253943;
+    color: #f5fafc;
+    box-shadow: inset 3px 0 #93e3cd;
+}
+#launcher entry {
+    background: #1c2934;
+    border: 1px solid #314352;
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: none;
+    color: #f5fafc;
+    caret-color: #93e3cd;
+}
+#launcher entry:focus {
+    border-color: #93e3cd;
+}
+.muted {
+    font-size: 10pt;
+    color: #b4c4cf;
+}
+.setting {
+    padding: 12px 14px;
+    border: 1px solid #314352;
+    border-radius: 12px;
+    background: #1c2934;
+}
+.setting .heading {
+    font-weight: 600;
+}
+.setting button {
+    min-width: 68px;
+    background: #273846;
+}
+.setting button:hover {
+    background: #354c5d;
+}
+.setting button:disabled {
+    color: #92a2af;
+    background: #1c2934;
+}

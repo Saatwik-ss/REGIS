@@ -1,0 +1,2 @@
+#!/bin/sh
+sh "$REGIS_ROOT/desktop/components" &

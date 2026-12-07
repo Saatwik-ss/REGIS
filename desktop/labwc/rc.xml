@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <desktops number="4" />
+  <focus>
+    <followMouse>no</followMouse>
+  </focus>
+  <keyboard>
+    <default />
+    <keybind key="W-S-r"><action name="Execute" command="sh -c 'exec /usr/bin/python3 &quot;$REGIS_ROOT/desktop/shell.py&quot;'" /></keybind>
+    <keybind key="W-d"><action name="Execute" command="gapplication action org.regis.Shell launcher" /></keybind>
+    <keybind key="W-r"><action name="Execute" command="gapplication action org.regis.Shell review" /></keybind>
+    <keybind key="W-a"><action name="Execute" command="gapplication action org.regis.Shell assistant" /></keybind>
+    <keybind key="W-i"><action name="Execute" command="gapplication action org.regis.Shell settings" /></keybind>
+    <keybind key="W-o"><action name="Execute" command="thunar" /></keybind>
+    <keybind key="W-l"><action name="Execute" command="gapplication action org.regis.Shell lock" /></keybind>
+    <keybind key="C-A-d"><action name="Execute" command="gapplication action org.regis.Shell launcher" /></keybind>
+    <keybind key="C-A-t"><action name="Execute" command="foot" /></keybind>
+    <keybind key="C-A-r"><action name="Execute" command="gapplication action org.regis.Shell review" /></keybind>
+    <keybind key="C-A-i"><action name="Execute" command="gapplication action org.regis.Shell settings" /></keybind>
+    <keybind key="C-A-a"><action name="Execute" command="gapplication action org.regis.Shell assistant" /></keybind>
+    <keybind key="Print"><action name="Execute" command="grim" /></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" /></keybind>
+    <keybind key="XF86AudioMicMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" /></keybind>
+    <keybind key="W-S-e"><action name="Execute" command="gapplication action org.regis.Shell logout" /></keybind>
+    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
+    <keybind key="W-e"><action name="Execute" command="mousepad" /></keybind>
+    <keybind key="W-f"><action name="ToggleFullscreen" /></keybind>
+    <keybind key="W-1"><action name="GoToDesktop" to="1" /></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2" /></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3" /></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4" /></keybind>
+    <keybind key="W-S-1"><action name="SendToDesktop" to="1" follow="no" /></keybind>
+    <keybind key="W-S-2"><action name="SendToDesktop" to="2" follow="no" /></keybind>
+    <keybind key="W-S-3"><action name="SendToDesktop" to="3" follow="no" /></keybind>
+    <keybind key="W-S-4"><action name="SendToDesktop" to="4" follow="no" /></keybind>
+  </keyboard>
+</labwc_config>

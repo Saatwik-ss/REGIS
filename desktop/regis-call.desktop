@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=REGIS Call
+Type=Application
+Exec=regis call
+TryExec=regis
+Icon=camera-video
+Categories=Network;VideoConference;
+Comment=Make a video call on your local network

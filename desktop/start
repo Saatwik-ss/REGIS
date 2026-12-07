@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+compositor=${1:-labwc}
+case "$compositor" in
+    sway|labwc) ;;
+    *) echo "Usage: sh desktop/start [labwc|sway]" >&2; exit 2 ;;
+esac
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+    else
+        exec dbus-run-session -- sh "$0" "$compositor"
+    fi
+fi
+
+REGIS_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+export REGIS_ROOT
+export REGIS_COMPOSITOR="$compositor"
+export XDG_CURRENT_DESKTOP="REGIS:$compositor"
+export XDG_SESSION_TYPE=wayland
+export XDG_CONFIG_DIRS="$REGIS_ROOT/desktop/config:${XDG_CONFIG_DIRS:-/etc/xdg}"
+flatpak_data=${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}
+export XDG_DATA_DIRS="$flatpak_data/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+cd "$HOME"
+
+case "$compositor" in
+    sway) exec sway --config "$REGIS_ROOT/desktop/sway.conf" ;;
+    labwc) exec labwc --config-dir "$REGIS_ROOT/desktop/labwc" ;;
+esac
