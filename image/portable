@@ -1,0 +1,16 @@
+#!/bin/sh
+# Run inside an extracted Linux VM package. Do not re-create missing state.
+set -eu
+umask 077
+cd "$(dirname "$0")"
+test -f home.img && test -f system/boot.sqlite || {
+    echo "Missing system or home disk. Restore your backup or unpack into a new directory." >&2
+    exit 1
+}
+for arg; do
+    case "$arg" in
+        --smoke*|--head*) echo "This package contains a personal home disk." >&2; exit 1 ;;
+    esac
+done
+if [ -w /dev/kvm ] && [ -r /dev/kvm ]; then set -- --kvm "$@"; fi
+exec python3 -m updates boot system home.img "$@"

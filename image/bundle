@@ -1,0 +1,25 @@
+#!/bin/bash
+# Add the optional offline model to an unpacked REGIS test root before signing it.
+set -euo pipefail
+root=$(realpath "${1:?Usage: bash image/bundle ROOT RUNTIME_ARCHIVE MODEL_GGUF MODEL_LICENSE}")
+archive=${2:?Missing llama.cpp archive}
+weights=${3:?Missing model}
+license=${4:?Missing model license}
+test -f "$root/etc/regis-test-root"
+dest="$root/opt/regis-model"
+mkdir "$dest"
+mkdir "$dest/runtime"
+cp "$weights" "$dest/qwen3-0.6b.gguf"
+cp "$license" "$dest/QWEN-LICENSE"
+cp "$archive" "$dest/runtime.tar.gz"
+cd "$dest"
+sha256sum --check <<'EOF'
+7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa  qwen3-0.6b.gguf
+d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12  QWEN-LICENSE
+c6b8e8aae5298804cb811eee195a4424464351ad2fa172eecf504a0da86fd7f1  runtime.tar.gz
+EOF
+tar --no-same-owner -xf runtime.tar.gz -C runtime --strip-components=1 \
+    --wildcards '*/llama-server' '*/lib*.so*' '*/LICENSE'
+rm runtime.tar.gz
+chmod -R a+rX,go-w .
+touch verified

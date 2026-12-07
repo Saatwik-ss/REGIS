@@ -1,0 +1,36 @@
+#!/bin/sh
+# Run in a disposable Debian amd64 build environment.
+set -eu
+root=${1:?Usage: sh image/bootstrap NEW_ROOT_DIRECTORY}
+test ! -e "$root"
+packages=linux-image-amd64,initramfs-tools,systemd-sysv,libpam-systemd,udev,kmod,dbus-user-session,polkitd,e2fsprogs,passwd
+packages=$packages,sway,labwc,foot,mousepad,python3-gi,gir1.2-gtk-3.0,gir1.2-gtklayershell-0.1
+packages=$packages,gir1.2-libxfce4windowing-0.0,libglib2.0-bin,fonts-inter,adwaita-icon-theme,librsvg2-common
+packages=$packages,mako-notifier,fonts-dejavu-core,libgl1-mesa-dri,libnotify-bin,ca-certificates,wtype,wlrctl,grim
+packages=$packages,python3-venv,libgomp1,at-spi2-core,firefox-esr,systemd-resolved,git
+packages=$packages,thunar,thunar-volman,gvfs,gvfs-backends,udisks2,xdg-user-dirs,xdg-utils
+packages=$packages,network-manager,nm-connection-editor,bluez,blueman,upower,wdisplays,wlr-randr
+packages=$packages,pavucontrol,pulseaudio-utils,pipewire-audio,wireplumber,alsa-utils
+packages=$packages,xwayland,lxpolkit,pkexec,sudo,swaylock,xdg-desktop-portal-gtk,xdg-desktop-portal-wlr
+packages=$packages,flatpak,gir1.2-flatpak-1.0,cups,python3-cups,printer-driver-cups-pdf,system-config-printer,power-profiles-daemon
+packages=$packages,libreoffice-writer,libreoffice-calc,libreoffice-impress,libreoffice-gtk3,fonts-liberation
+packages=$packages,evince,ristretto,mpv,gnome-sound-recorder,file-roller,zip,unzip,7zip,slurp,wf-recorder,wl-clipboard
+packages=$packages,build-essential,cmake,gdb,pkgconf,python3-dev,man-db,openssh-client,curl,wget,nano,vim-tiny
+packages=$packages,gnome-disk-utility,gnome-system-monitor,gnome-calculator,gnome-clocks,gnome-keyring
+mmdebstrap --variant=minbase --aptopt='Acquire::Languages "none"' \
+    --aptopt='APT::Install-Recommends "false"' --aptopt='Acquire::Retries "3"' \
+    --setup-hook='mkdir -p "$1/var/cache/apt/archives"; for f in /var/cache/apt/archives/*.deb; do test ! -f "$f" || cp "$f" "$1/var/cache/apt/archives/"; done' \
+    --include="$packages" trixie "$root" \
+    'deb http://deb.debian.org/debian trixie main' \
+    'deb http://deb.debian.org/debian-security trixie-security main'
+chroot "$root" useradd -u 1000 -G sudo,lpadmin -m -s /bin/bash regis
+chroot "$root" passwd -l root
+echo regis > "$root/etc/hostname"
+echo 'LANG=C.UTF-8' > "$root/etc/default/locale"
+echo '/dev/vdb /home ext4 defaults,nodev,nosuid 0 2' > "$root/etc/fstab"
+systemctl --root "$root" enable NetworkManager.service systemd-resolved.service
+ln -sfn /run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
+echo 'SUBSYSTEM=="virtio-ports", ATTR{name}=="org.regis.ready", OWNER="regis", MODE="0600"' \
+    > "$root/etc/udev/rules.d/80-regis.rules"
+echo labwc > "$root/etc/regis-compositor"
+touch "$root/etc/regis-test-root"

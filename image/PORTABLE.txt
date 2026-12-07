@@ -1,0 +1,16 @@
+REGIS Linux desktop for QEMU on Linux x86-64
+
+Use GNU tar to extract into an empty private directory on a Linux
+filesystem that supports sparse files. Never unpack over existing work.
+Use Python 3.11+, OpenSSL and QEMU x86 with GTK and PulseAudio support.
+KVM acceleration is strongly recommended. Run ./start as a regular user.
+Pass --microphone to allow audio input during this launch.
+
+Create and confirm the password for regis in the guest, then sign in.
+Press Ctrl+Alt+G to release input. Use the panel to shut down.
+Back up home.img after shutting down. Keep it at its original path.
+
+This package is a VM desktop. Do not flash it onto a physical drive.
+The launcher verifies the signed system disk on each start. The virtual
+system resets on reboot. User files, Flatpaks, credentials, selected
+shared settings and safety state persist. Keep your boot store private.

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Guest-only account and configuration persistence. Never source user files as root.
+set -eu
+umask 077
+state=/home/.regis-system
+mountpoint -q /home
+test "$(stat -c %u /home)" = 0
+test ! -L "$state"
+mkdir -p "$state"
+test "$(stat -c %u "$state")" = 0
+chmod 700 "$state"
+
+save_password() {
+    getent shadow regis | cut -d: -f1,2 > "$state/credential.new"
+    test -s "$state/credential.new"
+    sync "$state/credential.new"
+    mv "$state/credential.new" "$state/credential"
+    sync "$state"
+}
+
+case "$1" in
+    persist)
+        # Keep user-created queues, jobs and network connections across image upgrades.
+        for path in etc/cups var/spool/cups var/cache/cups etc/NetworkManager/system-connections \
+                    var/lib/NetworkManager var/lib/bluetooth var/lib/power-profiles-daemon; do
+            mkdir -p "/$path" "$state/$(dirname "$path")"
+            if [ ! -d "$state/$path" ]; then
+                cp -a "/$path" "$state/$path"
+            fi
+            mount --bind "$state/$path" "/$path"
+        done
+        if [ -f "$state/credential" ]; then
+            chpasswd --encrypted < "$state/credential"
+        fi
+        ;;
+    save) save_password ;;
+    login)
+        cd /
+        flag=/sys/firmware/qemu_fw_cfg/by_name/opt/regis/smoke/raw
+        if [ -f "$flag" ] && [ "$(tr -d '\000' < "$flag")" = 1 ]; then
+            if [ ! -f /home/.regis-smoke ] || [ -e "$state/credential" ]; then
+                exec /usr/bin/python3 -I /opt/regis/updates/guest.py reject-smoke
+            fi
+            exec /sbin/agetty --autologin regis --noclear - linux
+        fi
+        /usr/bin/python3 -I /opt/regis/updates/guest.py login
+        clear
+        printf '\n  REGIS OS   /   Local sign-in\n\n'
+        if [ ! -e "$state/credential" ]; then
+            echo 'Create a password for the local administrator account regis.'
+            echo 'Your password is also required to unlock the screen and approve shared changes.'
+            passwd regis
+            save_password
+        fi
+        echo 'Sign in as regis.'
+        exec /sbin/agetty --skip-login --login-options regis --noclear - linux
+        ;;
+    *) exit 2 ;;
+esac

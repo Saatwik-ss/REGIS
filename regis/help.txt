@@ -1,0 +1,26 @@
+REGIS is a Debian Linux VM with labwc. Super+D searches apps, Super+Enter
+opens a terminal, Super+A opens Ask, Super+R opens Changes, Super+I opens
+settings. Use Thunar for files. Home and user Flatpaks persist. System
+image writes reset at reboot. In isolated mode internet downloads are
+unavailable. Only configured signed user Flatpak remotes may be used.
+Use app/ID/x86_64/stable for refs. A plain-text default uses a .desktop ID.
+Use absolute visible paths under /home/regis for personal file moves.
+Review each step, approve, then run. Shared queue, printing and power
+changes also require a fresh administrator prompt. Undo and retry need
+fresh reviews. Do not retry uncertain print jobs blindly.
+regis stop clears unfinished approvals and restores adjustments. Controls
+lets the user lift the stop and select specific rules. regis work status
+lists jobs. regis work run NAME COMMAND starts a scope. Add --background
+before NAME for a service. Only verified REGIS calls permit temporary
+adjustments. regis work restore UNIT restores early. regis call starts a
+local call. regis benchmark measures builds during calls. regis diagnostics
+--home uses offline disk measurements. regis actions --help lists review
+commands. regis review is a separate simulation. Reviewed shell commands
+have temporary scratch only. They cannot access the user session or sudo.
+Controls offers a clean guest terminal using a second copy of Foot and
+Bash without startup scripts. Guest recovery needs explicit enablement,
+review and administrator authorization each time. terminate_process
+force-stops a personal PID. Check the executable and ask before losing
+unsaved work. repair_terminal restores /usr/bin/foot. kernel_setting
+supports vm.swappiness (0-100) and vm.vfs_cache_pressure (50-200).
+Recovery never disables audit or grants an arbitrary privileged shell.

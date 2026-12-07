@@ -1,0 +1,49 @@
+#!/bin/bash
+# Export only an unbound OS store, host controller and brand-new blank home.
+set -euo pipefail
+umask 077
+test "$(id -u)" = 1000
+store=$(realpath "${1:?Unbound boot store}")
+name=${2:?Package name}
+case "$name" in regis-linux-ai|regis-linux-basic) ;; *) exit 2 ;; esac
+mkdir -p dist
+archive="$PWD/dist/$name.tar.gz"
+test ! -e "$archive"
+work=$(mktemp -d "$HOME/.regis-export.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+dest="$work/$name"
+mkdir -p "$dest/updates" "$work/seed/regis"
+chmod 755 "$work/seed"
+cp updates/*.py "$dest/updates/"
+cp image/portable "$dest/start"
+chmod 700 "$dest/start"
+cp image/PORTABLE.txt "$dest/README.txt"
+cp "$HOME/public.pem" "$dest/public.pem"
+python3 - "$store" "$dest" <<'PY'
+import os, sys
+from pathlib import Path
+from updates.store import Store
+src = Store(sys.argv[1])
+dest = Path(sys.argv[2])
+# Reconstruct a fresh DB so the package cannot include host paths, notices
+# or historical pages of a local database.
+new = Store(dest / "system")
+new.init(dest / "public.pem")
+with src._transaction() as db:
+    image = db.execute("SELECT active FROM boot").fetchone()[0]
+    signature = db.execute("SELECT signature FROM images WHERE id=?", (image,)).fetchone()[0]
+    with new._transaction() as target:
+        os.link(src.disk(image), new.disk(image))
+        target.execute("INSERT INTO images VALUES (?,?)", (image,signature))
+        new._verify_stored(target, image)
+        target.execute("UPDATE boot SET active=?", (image,))
+PY
+truncate -s 24G "$dest/home.img"
+/usr/sbin/mkfs.ext4 -q -F -m 1 -E root_owner=0:0 -d "$work/seed" "$dest/home.img"
+tar --sparse -C "$work" -cf - "$name" | gzip -1 > "$work/package.gz"
+tar -dzf "$work/package.gz" -C "$work"
+openssl dgst -sha256 -sign "$HOME/dev.pem" -out "$work/signature" "$work/package.gz"
+cp "$work/signature" "$archive.sig"
+cp "$work/package.gz" "$archive.partial"
+openssl dgst -sha256 -verify "$HOME/public.pem" -signature "$archive.sig" "$archive.partial"
+mv -n "$archive.partial" "$archive"

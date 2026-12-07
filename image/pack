@@ -1,0 +1,59 @@
+#!/bin/bash
+# Assemble a BIOS-bootable QEMU test disk without accessing host block devices.
+set -euo pipefail
+root=$(realpath "${1:?Usage: bash image/pack ROOT NEW_OUTPUT_DIRECTORY [sway|labwc] [--test-home]}")
+out=${2:?Missing output directory}
+compositor=${3:-labwc}
+case "$compositor" in sway|labwc) ;; *) exit 2 ;; esac
+case "${4:-}" in --test-home|'') ;; *) exit 2 ;; esac
+test -f "$root/etc/regis-test-root"
+if [ -d "$root/opt/regis-model" ]; then
+    test -f "$root/opt/regis-model/verified"
+fi
+repo=$(cd "$(dirname "$0")/.." && pwd)
+test -f "$repo/desktop/start"
+test -f "$repo/updates/guest.py"
+test -f "$repo/regis/gateway.py"
+test -f "$repo/regis/smoke.py"
+mkdir -m 700 "$out"
+out=$(realpath "$out")
+case "$out/" in "$root/"*) echo 'Output must be outside the guest root' >&2; exit 2 ;; esac
+cd "$out"
+
+echo "$compositor" > "$root/etc/regis-compositor"
+sh "$repo/image/configure" "$root"
+mkdir -p "$root/opt/regis"
+tar -C "$repo" --exclude=__pycache__ -cf - desktop regis updates |
+    tar -C "$root/opt/regis" --no-same-owner -xf -
+chmod -R go-w "$root/opt/regis"
+
+# 1 MiB alignment, 256 MiB FAT boot partition, remainder ext4.
+size_mib=$(( $(du -sm "$root" | cut -f1) + 1536 ))
+truncate -s "${size_mib}M" system.img
+sfdisk system.img <<'EOF'
+label: dos
+start=2048, size=524288, type=c, bootable
+start=526336, type=83
+EOF
+dd if=/usr/lib/syslinux/mbr/mbr.bin of=system.img conv=notrunc status=none
+truncate -s 256M boot.fat
+mkfs.vfat -F 32 -h 2048 boot.fat
+syslinux --install boot.fat
+cat > syslinux.cfg <<'EOF'
+DEFAULT regis
+LABEL regis
+  KERNEL /vmlinuz
+  INITRD /initrd
+  APPEND root=/dev/vda2 rw console=tty0 console=ttyS0,115200 quiet
+EOF
+mcopy -i boot.fat syslinux.cfg ::/
+mcopy -i boot.fat "$root"/boot/vmlinuz-* ::/vmlinuz
+mcopy -i boot.fat "$root"/boot/initrd.img-* ::/initrd
+dd if=boot.fat of=system.img bs=1M seek=1 conv=notrunc,sparse status=none
+rm boot.fat syslinux.cfg
+mkfs.ext4 -q -F -b 4096 -E offset=$((257*1024*1024)) -d "$root" system.img $(((size_mib-257)*256))
+truncate -s 24G home.img
+mkfs.ext4 -q -F -m 1 -d "$root/home" home.img
+if [ "${4:-}" = --test-home ]; then
+    debugfs -w -R 'write /dev/null /.regis-smoke' home.img
+fi

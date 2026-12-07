@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Documentation — REGIS OS</title>
+  <meta name="description" content="Complete user and developer documentation for REGIS AI-Native OS and Bare-Bones Linux OS: launchers, shortcuts, safety model, signed updates, backups, and builds.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1e1e24',
+              900: '#18181b',
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="bg-[#09090b] text-zinc-300 antialiased selection:bg-zinc-700 selection:text-white">
+  <div class="fixed inset-0 bg-grid-subtle opacity-45 -z-20 pointer-events-none" aria-hidden="true"></div>
+
+  <header class="sticky top-0 z-50 clean-nav">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-3">
+        <img src="assets/icon.svg" alt="REGIS OS logo" width="28" height="28" class="w-7 h-7 rounded-lg">
+        <span class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
+          REGIS OS
+          <span class="text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">Docs</span>
+        </span>
+      </a>
+      <nav aria-label="Documentation navigation" class="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-400">
+        <a href="index.html" class="hover:text-white transition-colors">Home</a>
+        <a href="index.html#editions" class="hover:text-white transition-colors">Editions</a>
+        <a href="index.html#download" class="hover:text-white transition-colors">Downloads</a>
+        <a href="https://github.com/Saatwik-ss/REGIS" data-repo-link="" target="_blank" rel="noopener" class="hover:text-white transition-colors">GitHub</a>
+      </nav>
+      <a href="index.html#download" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white hover:bg-zinc-200 text-black transition-all">
+        Download OS
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <!-- Sidebar TOC -->
+    <aside class="lg:col-span-3">
+      <div class="sticky top-24 clean-card rounded-xl p-5 space-y-3 text-xs">
+        <p class="font-mono uppercase tracking-wider text-zinc-400 font-semibold">Contents</p>
+        <ul class="space-y-2 text-zinc-400">
+          <li><a href="#quickstart" class="hover:text-white transition-colors block">1. Quickstart &amp; Verification</a></li>
+          <li><a href="#ai-modes" class="hover:text-white transition-colors block">2. AI-Native &amp; Offline Modes</a></li>
+          <li><a href="#desktop" class="hover:text-white transition-colors block">3. Wayland Shell &amp; Shortcuts</a></li>
+          <li><a href="#safety" class="hover:text-white transition-colors block">4. Review Gates &amp; Recovery</a></li>
+          <li><a href="#workloads" class="hover:text-white transition-colors block">5. Call Workloads &amp; Benchmarks</a></li>
+          <li><a href="#updates" class="hover:text-white transition-colors block">6. Signed Updates &amp; Backups</a></li>
+          <li><a href="#build" class="hover:text-white transition-colors block">7. Build &amp; Test From Source</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Documentation Body -->
+    <article class="lg:col-span-9 docs-prose space-y-12 text-sm text-zinc-300 leading-relaxed">
+      <header class="border-b border-zinc-800 pb-6">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">REGIS OS Documentation</h1>
+        <p class="mt-3 text-zinc-400">
+          Technical reference for launching, governing, updating, backing up, and building both the <strong class="text-zinc-200">REGIS AI-Native OS</strong> and <strong class="text-zinc-200">REGIS Bare-Bones Linux OS</strong>.
+        </p>
+      </header>
+
+      <section id="quickstart" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">1. Quickstart &amp; Verification</h2>
+        <p>
+          Choose from three distribution options: the <strong class="text-white">Current Windows VM + Ollama Edition</strong> (<code class="font-mono text-emerald-400">main.zip</code> + <code class="font-mono text-zinc-200">Start-REGIS.cmd</code>, pairing Windows <code class="font-mono text-zinc-200">qwen3:4b</code> with Offline <code class="font-mono text-zinc-200">Qwen3 0.6B</code>), the portable <strong class="text-white">AI-Native OS</strong> (<code class="font-mono text-emerald-400">regis-linux-ai.tar.gz</code>, ~1.78 GB), or the portable <strong class="text-white">Bare-Bones Linux OS</strong> (<code class="font-mono text-zinc-200">regis-linux-basic.tar.gz</code>, ~1.26 GB) without AI weights.
+        </p>
+
+        <h3 class="text-lg font-semibold text-white pt-2">Portable Linux (Default Installer: AI-Native OS + Both Models)</h3>
+        <pre role="region" aria-label="Linux download and verification commands" tabindex="0" class="clean-terminal p-4 font-mono text-xs overflow-x-auto text-zinc-300"><code data-repo-text># Default installs AI-Native OS (bundled Qwen3 0.6B), verifies RSA-3072 signature, and pulls Ollama qwen3:4b:
+curl -fsSL https://raw.githubusercontent.com/Saatwik-ss/REGIS/main/scripts/install-linux.sh | REGIS_REPO="Saatwik-ss/REGIS" sh
+
+# Or install the lightweight Bare-Bones Linux OS without AI weights:
+curl -fsSL https://raw.githubusercontent.com/Saatwik-ss/REGIS/main/scripts/install-linux.sh | REGIS_REPO="Saatwik-ss/REGIS" sh -s -- --basic</code></pre>
+
+        <h3 class="text-lg font-semibold text-white pt-2">Windows Host Default Installer (Downloads Both Qwen3 0.6B + Ollama qwen3:4b)</h3>
+        <pre role="region" aria-label="Windows download and launch command" tabindex="0" class="clean-terminal p-4 font-mono text-xs overflow-x-auto text-zinc-300"><code data-repo-text>powershell -NoProfile -Command "irm https://raw.githubusercontent.com/Saatwik-ss/REGIS/main/scripts/install-windows.ps1 | iex"</code></pre>
+        <p>
+          Optional launcher &amp; CLI flags for <code class="font-mono text-zinc-200">Start-REGIS.cmd</code>:
+        </p>
+        <ul class="list-disc pl-5 space-y-1 text-zinc-400 text-xs">
+          <li><code class="font-mono text-zinc-200">Start-REGIS.cmd --pull-models</code> (or <code class="font-mono text-zinc-200">--pull-ollama</code>) &mdash; starts local Ollama if needed and pulls <code class="font-mono text-zinc-200">qwen3:4b</code> before booting (or prompts interactively if <code class="font-mono text-zinc-200">qwen3:4b</code> is absent).</li>
+          <li><code class="font-mono text-zinc-200">Start-REGIS.cmd --choose-model</code> &mdash; switch between AI-Native (slot 1) and Bare-Bones (slot 2) without affecting <code class="font-mono text-zinc-200">/home/regis</code>.</li>
+          <li><code class="font-mono text-zinc-200">Stop-REGIS.cmd</code> (or <code class="font-mono text-zinc-200">python -m updates.windows --stop</code>) &mdash; gracefully powers down any running REGIS VM, runs <code class="font-mono text-zinc-200">wsl --shutdown</code>, and optionally stops Ollama with <code class="font-mono text-zinc-200">--stop-ollama</code>.</li>
+          <li><code class="font-mono text-zinc-200">Start-REGIS.cmd --no-ollama</code> &mdash; disconnect the host Ollama bridge and use offline Qwen3 0.6B only.</li>
+          <li><code class="font-mono text-zinc-200">--resolution 1440x900</code>, <code class="font-mono text-zinc-200">--cpus 2</code>, <code class="font-mono text-zinc-200">--microphone</code> &mdash; adjust display size, virtual CPUs, or audio capture opt-in.</li>
+        </ul>
+      </section>
+
+      <section id="ai-modes" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">2. AI-Native &amp; Offline Modes</h2>
+        <p>
+          In the AI-Native edition, <strong>Assistant</strong> (<code class="font-mono text-zinc-200">Super+A</code>) supports switching between:
+        </p>
+        <ul class="list-disc pl-5 space-y-2 text-zinc-400 text-xs">
+          <li>
+            <strong class="text-zinc-200">Ollama &middot; Qwen3 4B:</strong> Connects over the private virtual serial device <code class="font-mono text-zinc-200">/dev/virtio-ports/org.regis.ollama</code> to Windows Ollama (<code class="font-mono text-zinc-200">127.0.0.1:11434</code>). Supports live read-only inspection across 17 system topics (<code class="font-mono text-zinc-200">memory</code>, <code class="font-mono text-zinc-200">disk</code>, <code class="font-mono text-zinc-200">services</code>, <code class="font-mono text-zinc-200">journal</code>, <code class="font-mono text-zinc-200">packages</code>, etc.) and structured action proposals alongside full guest networking.
+          </li>
+          <li>
+            <strong class="text-zinc-200">Offline &middot; Qwen3 0.6B:</strong> Runs locally inside the guest VM on CPU (<code class="font-mono text-zinc-200">llama-server</code>) with zero host access. Answers system questions concisely, reads opt-in memory/disk/CPU measurements when checked, and classifies requests into actionable UI forms.
+          </li>
+        </ul>
+      </section>
+
+      <section id="desktop" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">3. Wayland Shell &amp; Shortcuts</h2>
+        <p>
+          REGIS ships with both <strong class="text-white">labwc</strong> (default stacking compositor) and <strong class="text-white">sway</strong> (tiling compositor), managed by the custom GTK panel (<code class="font-mono text-zinc-200">desktop/shell.py</code>).
+        </p>
+        <div class="overflow-x-auto clean-card rounded-xl">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400 font-mono">
+                <th class="p-3">Shortcut</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/70">
+              <tr><td class="p-3 font-mono text-white">Super+D</td><td class="p-3">Search installed applications</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+Enter</td><td class="p-3">Open Foot terminal</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+E</td><td class="p-3">Open Mousepad text editor</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+A</td><td class="p-3">Open REGIS Assistant</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+R</td><td class="p-3">Open Changes &amp; Approval Review</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+I</td><td class="p-3">Open Desktop Settings</td></tr>
+              <tr><td class="p-3 font-mono text-white">Alt+Tab / Super+1..4</td><td class="p-3">Switch windows or workspaces 1&ndash;4</td></tr>
+              <tr><td class="p-3 font-mono text-white">Super+Shift+E</td><td class="p-3">Sign out, restart, or shut down VM</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="safety" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">4. Review Gates, Emergency Stop &amp; Recovery</h2>
+        <p>
+          Every state-mutating request enters the <code class="font-mono text-zinc-200">regis.gateway</code> SQLite audit ledger and awaits explicit step-by-step approval in <strong>Changes</strong>:
+        </p>
+        <ul class="list-disc pl-5 space-y-1.5 text-zinc-400 text-xs">
+          <li><strong>Isolated Shell Execution:</strong> Reviewed shell commands execute inside a fresh disposable namespace with ephemeral workspace storage and no access to <code class="font-mono text-zinc-200">/home/regis</code>, host mounts, session D-Bus, network, or <code class="font-mono text-zinc-200">sudo</code>.</li>
+          <li><strong>Emergency Stop (<code class="font-mono text-zinc-200">regis stop</code>):</strong> Immediately invalidates unfinished approvals, records the stop across reboots, and restores paused services or CPU-throttled jobs.</li>
+          <li><strong>Guest Recovery:</strong> Disabled by default. Enabling Recovery in Controls and entering the administrator password allows scoped actions such as <code class="font-mono text-zinc-200">terminate_process</code>, <code class="font-mono text-zinc-200">repair_terminal</code>, or tuning <code class="font-mono text-zinc-200">vm.swappiness</code> / <code class="font-mono text-zinc-200">vm.vfs_cache_pressure</code>.</li>
+        </ul>
+      </section>
+
+      <section id="workloads" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">5. Call Workloads &amp; Benchmarks</h2>
+        <p>
+          Wrap developer builds in tracked user cgroup scopes so REGIS can throttle noisy background builds only while a verified REGIS Call WebRTC session is active:
+        </p>
+        <pre role="region" aria-label="Workload management commands" tabindex="0" class="clean-terminal p-4 font-mono text-xs overflow-x-auto text-zinc-300"><code>regis work run build make -j4
+regis work run --background worker ./run-indexer
+regis work status
+regis call         # Start verified two-party call session
+regis benchmark    # Measure build time vs audio/video frame drop during calls</code></pre>
+      </section>
+
+      <section id="updates" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">6. Signed Updates, Rollback &amp; Backups</h2>
+        <p>
+          The host controller (<code class="font-mono text-zinc-200">updates/store.py</code>) verifies full RSA-3072 SHA-256 signatures before launching any image and maintains <code class="font-mono text-zinc-200">active</code> and <code class="font-mono text-zinc-200">previous</code> slots:
+        </p>
+        <ul class="list-disc pl-5 space-y-1.5 text-zinc-400 text-xs">
+          <li>Two failed startup attempts automatically revert to the previously confirmed verified image.</li>
+          <li>Launch with <code class="font-mono text-zinc-200">--previous</code> (or <code class="font-mono text-zinc-200">--menu</code>) to roll back manually at any time without losing user files.</li>
+          <li>Run <code class="font-mono text-zinc-200">Backup-REGIS.cmd</code> while the VM is shut down to export a sparse verified archive + <code class="font-mono text-zinc-200">SHA256SUMS</code> manifest under <code class="font-mono text-zinc-200">%LOCALAPPDATA%\REGIS\Backups</code>.</li>
+        </ul>
+      </section>
+
+      <section id="build" class="space-y-4">
+        <h2 class="text-2xl font-bold text-white">7. Build &amp; Test From Source</h2>
+        <p>
+          Requires Debian 13 amd64 (or WSL2 <code class="font-mono text-zinc-200">REGIS-Dev</code>) with <code class="font-mono text-zinc-200">mmdebstrap</code>, <code class="font-mono text-zinc-200">syslinux</code>, <code class="font-mono text-zinc-200">mtools</code>, <code class="font-mono text-zinc-200">dosfstools</code>, <code class="font-mono text-zinc-200">e2fsprogs</code>, <code class="font-mono text-zinc-200">fdisk</code>, OpenSSL, and QEMU:
+        </p>
+        <pre role="region" aria-label="Build and test commands" tabindex="0" class="clean-terminal p-4 font-mono text-xs overflow-x-auto text-zinc-300"><code># Build root filesystem and pack signed image (AI-Native includes bundle step):
+sh image/bootstrap /opt/new-root
+bash image/bundle /opt/new-root runtime.tar.gz qwen3-0.6b.gguf QWEN-LICENSE
+bash image/pack /opt/new-root /opt/new-output labwc --test-home
+
+# Stage, smoke-test in disposable KVM VM, and run full test suite:
+python3 -m updates init "$trial/store" "$trial/public.pem"
+openssl dgst -sha256 -sign "$trial/private.pem" -out "$trial/system.sig" /opt/new-output/system.img
+python3 -m updates stage "$trial/store" /opt/new-output/system.img "$trial/system.sig"
+python3 -m updates boot "$trial/store" /opt/new-output/home.img --smoke-test --kvm
+python3 -m unittest discover -s tests -v</code></pre>
+      </section>
+    </article>
+  </main>
+
+  <footer class="border-t border-zinc-800 bg-[#070709] py-10 text-xs text-zinc-500 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <span>REGIS OS Documentation</span>
+      <div class="flex items-center gap-5 text-zinc-400">
+        <a href="index.html" class="hover:text-white transition-colors">Home</a>
+        <a href="index.html#download" class="hover:text-white transition-colors">Downloads</a>
+        <a href="regis-public.pem" download="regis-public.pem" class="hover:text-white transition-colors">Public Key</a>
+        <a href="https://github.com/Saatwik-ss/REGIS" data-repo-link="" target="_blank" rel="noopener" class="hover:text-white transition-colors">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

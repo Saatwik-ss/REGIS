@@ -1,0 +1,54 @@
+#!/bin/sh
+# Entry point for the locally provisioned signed VM images in REGIS-Dev.
+set -eu
+umask 077
+cd "$(dirname "$0")/.."
+for arg; do
+    case "$arg" in
+        --smoke*|--head*) echo "Automated boots require a separate test disk." >&2; exit 1 ;;
+    esac
+done
+disk="$HOME/desktop-home.img"
+test -f "$disk" || { echo "Missing REGIS home disk. Restore your backup before starting." >&2; exit 1; }
+exec 9>"$HOME/desktop-home.lock"
+flock -n 9 || { echo "REGIS is already running." >&2; exit 1; }
+if [ "${1:-}" = --export-backup ]; then
+    test "$#" = 2 || exit 1
+    export_dir=$(wslpath -u "$2")
+    exec python3 -m updates.backup "$disk" "$HOME/regis-backups" "$export_dir"
+fi
+if [ "${1:-}" = --backup ]; then
+    test "$#" = 1 || { echo "Run --backup by itself." >&2; exit 1; }
+    exec python3 -m updates.backup "$disk" "$HOME/regis-backups"
+fi
+pref="$HOME/.regis-model-choice"
+choose=no
+if [ "${1:-}" = --choose-model ]; then
+    choose=yes
+    shift
+fi
+if [ ! -f "$pref" ] || [ "$choose" = yes ]; then
+    echo "Choose the signed REGIS desktop to use with your existing home disk."
+    echo "1  Include local AI (Qwen3 0.6B, loaded only when requested)"
+    echo "2  Leave out the model (apps and manual reviews still work)"
+    printf "Enter 1 or 2 [1] "
+    read -r selection
+    case "$selection" in
+        1|'') variant=desktop-images ;;
+        2) variant=desktop-basic ;;
+        *) echo "No selection saved." >&2; exit 1 ;;
+    esac
+    test -f "$HOME/$variant/boot.sqlite" || { echo "Selected image is unavailable." >&2; exit 1; }
+    printf '%s\n' "$variant" > "$pref.new"
+    mv "$pref.new" "$pref"
+else
+    variant=$(cat "$pref")
+    case "$variant" in
+        desktop-images|desktop-basic) ;;
+        *) echo "Run Start-REGIS.cmd --choose-model to reset your selection." >&2; exit 1 ;;
+    esac
+fi
+if [ "$variant" = desktop-images ]; then
+    set -- --ollama "$@"
+fi
+exec python3 -m updates boot "$HOME/$variant" "$disk" --kvm "$@"

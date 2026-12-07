@@ -1,0 +1,16 @@
+#!/bin/bash
+# Only run in a newly imported, dedicated REGIS-Dev distribution.
+set -euo pipefail
+test "$WSL_DISTRO_NAME" = REGIS-Dev
+test "$EUID" = 0
+test ! -e /opt/regis-desktop
+test ! -e /home/regis
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+apt-get -o Acquire::Languages=none update
+apt-get -o APT::Keep-Downloaded-Packages=true install -y --no-install-recommends mmdebstrap syslinux syslinux-common mtools dosfstools \
+    e2fsprogs fdisk openssl qemu-system-x86 qemu-system-gui \
+    python3 python3-gi flatpak gir1.2-flatpak-1.0 gpg gpg-agent dbus-daemon
+useradd -u 1000 -m -G kvm -s /bin/bash regis
+if test -c /dev/kvm; then chgrp kvm /dev/kvm; chmod g+rw /dev/kvm; fi
+printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0660"' > /etc/udev/rules.d/80-regis-kvm.rules
+sh image/bootstrap /opt/regis-desktop

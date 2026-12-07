@@ -1,0 +1,33 @@
+window.regis, .regis dialog {
+    background: #111921;
+    color: #f5fafc;
+    font: 10pt Inter, sans-serif;
+}
+.regis button, .regis combobox button {
+    background: #1c2934;
+    border: 1px solid #314352;
+    color: #f5fafc;
+    border-radius: 8px;
+    padding: 5px 12px;
+    box-shadow: none;
+    text-shadow: none;
+}
+.regis button:hover { background: #293c49; }
+.regis button:checked, .regis button.primary {
+    background: #93e3cd;
+    border-color: #93e3cd;
+    color: #111921;
+    font-weight: 600;
+}
+.regis button.stop { background: #452930; color: #ffbbb8; border-color: #805058; }
+.regis button:disabled { background: #1b2730; color: #8699a7; border-color: #314352; }
+.regis button:focus, .regis checkbutton:focus { outline: 2px solid #64bbf2; outline-offset: -2px; }
+.regis .card { background: #1c2934; border: 1px solid #314352; border-radius: 12px; padding: 11px; }
+.regis .heading { font-weight: 700; font-size: 18pt; }
+.regis .strong { font-weight: 600; font-size: 11pt; }
+.regis .muted { color: #b4c4cf; }
+.regis .accent { color: #93e3cd; font-weight: 600; }
+.regis .warning { color: #ffbbb8; }
+.regis checkbutton { color: #f5fafc; }
+.regis check:checked { background: #93e3cd; border-color: #93e3cd; color: #111921; }
+.regis separator { background: #314352; }

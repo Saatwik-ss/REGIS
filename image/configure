@@ -1,0 +1,85 @@
+#!/bin/sh
+set -eu
+root=${1:?Guest root required}
+test -f "$root/etc/regis-test-root"
+echo 'SUBSYSTEM=="virtio-ports", ATTR{name}=="org.regis.ollama", OWNER="regis", MODE="0600"' > "$root/etc/udev/rules.d/81-regis-ollama.rules"
+src=$(dirname "$0")
+install -Dm755 "$src/identity" "$root/usr/libexec/regis-identity"
+install -m755 "$root/usr/bin/foot" "$root/usr/libexec/regis-foot"
+install -Dm755 "$src/../regis/shared.py" "$root/usr/libexec/regis-shared"
+install -Dm644 "$src/../regis/org.regis.shared.policy" "$root/usr/share/polkit-1/actions/org.regis.shared.policy"
+install -Dm644 "$src/../desktop/regis-call.desktop" "$root/usr/share/applications/org.regis.Call.desktop"
+units="$root/etc/systemd/system"
+mkdir -p "$units/getty@tty1.service.d"
+echo qemu_fw_cfg > "$root/etc/modules-load.d/regis.conf"
+cat > "$units/regis-state.service" <<'EOF'
+[Unit]
+Description=Mount REGIS shared settings and restore local sign-in
+RequiresMountsFor=/home
+Before=NetworkManager.service cups.service power-profiles-daemon.service bluetooth.service systemd-user-sessions.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/regis-identity persist
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > "$units/regis-credential.path" <<'EOF'
+[Path]
+PathChanged=/etc/shadow
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > "$units/regis-credential.service" <<'EOF'
+[Unit]
+After=regis-state.service
+ConditionPathExists=/home/.regis-system/credential
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/regis-identity save
+EOF
+cat > "$units/getty@tty1.service.d/session.conf" <<'EOF'
+[Unit]
+Requires=regis-state.service
+After=regis-state.service systemd-modules-load.service
+[Service]
+ExecStart=
+ExecStart=/usr/libexec/regis-identity login
+EOF
+systemctl --root "$root" enable regis-state.service regis-credential.path
+cat > "$root/etc/profile.d/regis.sh" <<'EOF'
+if [ "$(id -un)" = regis ]; then
+    export PYTHONPATH=/opt/regis
+    if [ "$(tty)" = /dev/tty1 ]; then
+        /usr/bin/python3 -I /opt/regis/updates/guest.py session
+        export WLR_RENDERER=pixman
+        exec sh /opt/regis/desktop/start "$(cat /etc/regis-compositor)"
+    fi
+fi
+EOF
+cat > "$root/usr/local/bin/regis" <<'EOF'
+#!/bin/sh
+export PYTHONPATH=/opt/regis
+case "${1:-}" in
+    actions|assistant|call|work|diagnostics|review|benchmark)
+        module="regis.$1"
+        shift
+        exec /usr/bin/python3 -P -m "$module" "$@"
+        ;;
+    *) exec /usr/bin/python3 -P -m regis "$@" ;;
+esac
+EOF
+chmod 755 "$root/usr/local/bin/regis"
+mkdir -p "$units/user@.service.d" "$root/etc/systemd/user"
+printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > "$units/user@.service.d/cpu.conf"
+cat > "$root/etc/systemd/user/regis-work.service" <<'EOF'
+[Unit]
+Description=REGIS personal call adjustments and recovery
+[Service]
+ExecStart=/usr/local/bin/regis work monitor
+Restart=always
+RestartSec=1
+[Install]
+WantedBy=default.target
+EOF
+systemctl --root "$root" --global enable regis-work.service
